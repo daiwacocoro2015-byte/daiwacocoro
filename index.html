@@ -1381,7 +1381,11 @@ const PK_EXTRA=[
 const PK_ORDER=['三田ガーデン','チュリス赤坂','タウンシップ豊玉'];
 const pkRank=n=>{const i=PK_ORDER.findIndex(k=>n.includes(k));return i<0?99:i};
 const pkRender=(list,note)=>{let items=list.filter(p=>p['物件名']&&isOn(p['掲載']));
-  items=[...items,...PK_EXTRA.filter(x=>!items.some(p=>p['物件名'].includes(x['物件名'].slice(0,4))))].map((p,i)=>[p,i]).sort((a,b)=>pkRank(a[0]['物件名'])-pkRank(b[0]['物件名'])||a[1]-b[1]).map(a=>a[0]);
+  // シートに同じ物件があれば、シートの値を優先し、空欄の項目（写真など）だけページ側の値で補う
+  const pkKey=x=>x['物件名'].slice(0,4);
+  items=items.map(p=>{const x=PK_EXTRA.find(x=>p['物件名'].includes(pkKey(x)));if(!x)return p;
+    const m={...x};Object.keys(p).forEach(k=>{if((p[k]||'').trim())m[k]=p[k]});return m});
+  items=[...items,...PK_EXTRA.filter(x=>!items.some(p=>p['物件名'].includes(pkKey(x))))].map((p,i)=>[p,i]).sort((a,b)=>pkRank(a[0]['物件名'])-pkRank(b[0]['物件名'])||a[1]-b[1]).map(a=>a[0]);
   if(PK_DUMMY&&items.length){const i=Math.max(0,items.findIndex(p=>/チュリス赤坂/.test(p['物件名'])));
     items=[...items.slice(0,i+1),{...items[i],'SUUMOのURL':''},...items.slice(i+1)]}
   pkRail.removeAttribute('aria-busy');
